@@ -1,0 +1,2820 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+}
+
+/* ==========================================================================
+   BRAND TOKENS — Service Link Islamabad
+   Source: "service link brand book 1.pdf". Full spec in /BRAND.md.
+   Fonts are loaded via <link> in index.html.
+   ========================================================================== */
+
+:root {
+  /* --- Core palette (brand book §4). Only these three are brand colors. --- */
+  --sl-black: #0a0a0a;   /* SL Black       — dominant across all primary surfaces */
+  --sl-cyan: #2cc9c9;    /* Verified Cyan  — verification / active status ONLY */
+  --sl-white: #f2f2f0;   /* SL White       — type and marks on dark backgrounds */
+
+  /* --- Supporting values observed in the brand book (not brand colors) --- */
+  --sl-surface: #1e1e1e; /* elevated surface / card on black */
+  --sl-ink: #1c1c1c;     /* near-black text on light surfaces */
+  --sl-cream: #f2ebe3;   /* warm light surface (Voice-of-Tone pages) */
+
+  /* --- Typography (brand book §5) ---
+     Canela and Söhne are paid licences; these are the agreed free stand-ins.
+     Real families are listed first so licensed files drop in without edits. */
+  --sl-font-display: 'Canela', 'Fraunces', Georgia, 'Times New Roman', serif;
+  --sl-font-body: 'Söhne', 'Inter', system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Tunes Fraunces to Canela's character: sharp wedge serifs, no retro quirk. */
+  --sl-display-axes: 'SOFT' 0, 'WONK' 0, 'opsz' 144;
+
+  /* --- Grid and layout (brand book §7) --- */
+  --sl-margin: 24px;     /* mobile minimum  */
+  --sl-columns: 12;
+  --sl-gutter: 24px;
+  --sl-maxw: 1440px;
+
+  /* --- Type scale ---
+     One fluid modular scale (roughly 1.25) replaces the ad-hoc per-component
+     clamps. Every size is defined once here, so vertical rhythm stays
+     consistent sitewide and headings relate to each other by ratio.
+     The display face is only used at --fs-2xl and above: §5 says Canela is
+     "large sizes only", which is why the smaller steps read as Söhne. */
+  --fs-3xl: clamp(34px, 6.6vw, 82px);   /* hero headline        */
+  --fs-2xl: clamp(26px, 4.4vw, 52px);   /* section headline     */
+  --fs-xl:  clamp(21px, 3vw, 34px);   /* sub-headline         */
+  --fs-lg:  20px;                        /* card / block title   */
+  --fs-md:  17px;                        /* lead paragraph       */
+  --fs-base: 15px;                       /* body                 */
+  --fs-sm:  13px;                        /* labels, nav, buttons */
+  --fs-xs:  12px;                        /* mono / system info   */
+
+  /* --- Vertical rhythm --- */
+  --space-section: clamp(64px, 9vw, 128px);
+  --space-block: clamp(32px, 4vw, 56px);
+
+  /* Tracking for the uppercase label style used throughout. */
+  --track-label: .2em;
+  --track-ui: .12em;
+}
+
+@media (min-width: 1025px) {
+  :root {
+    --sl-margin: 80px; /* desktop minimum */
+  }
+}
+
+/* --- Brand primitives. Opt-in only; nothing is restyled until a page uses them. --- */
+
+.sl-display {
+  font-family: var(--sl-font-display);
+  font-variation-settings: var(--sl-display-axes);
+  letter-spacing: 0.02em;   /* "medium to wide letter spacing" */
+  line-height: 1.02;
+}
+
+.sl-mono {
+  font-family: var(--sl-font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* 12-column grid with the brand book's mandated margins. */
+.sl-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  max-width: var(--sl-maxw);
+  margin-inline: auto;
+  padding-inline: var(--sl-margin);
+}
+
+/* Brand book §5: Söhne for body copy and website content, sentence case,
+   regular/medium weight, consistent line spacing. */
+body {
+  background: var(--sl-black);
+  color: var(--sl-white);
+  font-family: var(--sl-font-body);
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Brand book §7.5 "No ornamentation": the drifting blurred orbs and the
+   glowPulse shadow were decorative embellishment and have been removed. */
+.page {
+  position: relative;
+}
+
+/* ==========================================================================
+   MOTION
+   The brand book allows no ornamentation (§7.5), so motion carries the
+   expression instead. Reveals wipe rather than bounce; cyan is the only
+   colour that moves on its own (§4 active status). GSAP owns the sequencing
+   — see src/animations/motion.js.
+   ========================================================================== */
+
+/* The hero entrance is a GSAP timeline now; the old CSS keyframe would have
+   fought it for control of the same elements. */
+
+/* Transform is deliberately absent from this list: GSAP animates transforms,
+   and a CSS transition on the same property causes visible fighting. */
+* {
+  transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+}
+
+/* Route curtain: SL Black with the logo mark centred, so the brand — not a
+   colour wash — is what carries the change of page. */
+.route-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: var(--sl-black);
+  display: grid;
+  place-items: center;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.route-transition-mark,
+.logo-wrap img,
+.enquiry-brand-logo,
+.footer-logo {
+  aspect-ratio: 3 / 1;
+  height: auto;
+  display: block;
+}
+
+.route-transition-mark {
+  width: clamp(180px, 23vw, 260px);
+}
+
+/* NOTE: no `will-change: transform` here. It creates a containing block for
+   position: fixed descendants, which is what broke the mobile menu — the
+   panel sized itself to the header instead of the viewport. GSAP applies its
+   own hinting during the tween, so this was never needed. */
+
+/* Nothing may be left invisible if motion is switched off. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .route-transition {
+    display: none;
+  }
+}
+
+/* Brand book §5: Canela for headlines — Title Case or ALL CAPS,
+   medium to wide letter spacing, large sizes only. */
+h1, h2 {
+  font-family: var(--sl-font-display);
+  font-variation-settings: var(--sl-display-axes);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Accessibility: there were no focus styles at all, so keyboard users had
+   nothing to follow. Cyan is correct here — focus is an active state (§4). */
+:focus-visible {
+  outline: 2px solid var(--sl-cyan);
+  outline-offset: 3px;
+}
+
+/* Mouse users keep a clean surface; only keyboard focus draws the ring. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Clickable phone / email. Underlined so they read as actionable even before
+   hover, which matters most on mobile where hover does not exist. */
+.contact-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(242, 242, 240, 0.35);
+}
+
+.contact-link:hover {
+  color: var(--sl-cyan);
+  text-decoration-color: var(--sl-cyan);
+}
+
+/* Skip link — first stop for keyboard and screen-reader users. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 10000;
+  padding: 12px 20px;
+  background: var(--sl-cyan);
+  color: var(--sl-black);
+  font-family: var(--sl-font-body);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--track-ui);
+}
+
+.skip-link:focus {
+  left: var(--sl-margin);
+  top: 12px;
+}
+
+/* Form controls do not inherit font-family by default, so without this a
+   browser default (Arial/Helvetica) leaks in and becomes a fourth typeface.
+   §5 permits exactly three. */
+button, input, select, textarea, optgroup {
+  font-family: inherit;
+}
+
+/* §4: SL Black is the dominant colour across all primary surfaces.
+   The gold radial washes are gone — flat, dark, minimal (§2.1). */
+.page {
+  width: 100%;
+  overflow-x: hidden;
+  background: var(--sl-black);
+}
+
+header {
+  position: relative;
+  z-index: 20;
+  top: auto;
+  left: auto;
+  width: 100%;
+  /* §7.2: minimum 80px desktop, 24px mobile */
+  padding: 14px var(--sl-margin);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--sl-gutter);
+  background: var(--sl-black);
+  /* §7.5: no drop shadows. A single hairline rule is structure, not ornament. */
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+@media (min-width: 1025px) {
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+}
+
+.logo-wrap {
+  width: 244px;
+  position: relative;
+}
+
+/* §7.5: the decorative gold gradient rule under the logo has been removed. */
+
+.logo-wrap img {
+  width: 100%;
+}
+
+/* §5: Söhne, medium weight, restrained. §2.4 restrained typography. */
+.nav-desktop {
+  display: flex;
+  /* §7.3: weight sits off-centre — logo left, navigation right. */
+  justify-content: flex-end;
+  gap: clamp(18px, 3vw, 48px);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+
+.nav-desktop a,
+.nav-mobile a {
+  position: relative;
+  color: var(--sl-white);
+}
+
+/* §4: Verified Cyan marks active status — this is exactly that job.
+   Solid, not a gradient (§7.5 no embellishment). */
+.nav-desktop a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -10px;
+  width: 100%;
+  height: 1px;
+  background: var(--sl-cyan);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s ease;
+}
+
+.nav-desktop a.active,
+.nav-desktop a:hover {
+  color: var(--sl-cyan);
+}
+
+.nav-desktop a.active::after,
+.nav-desktop a:hover::after {
+  transform: scaleX(1);
+}
+
+
+
+/* §7.1 twelve-column grid · §7.2 80px desktop / 24px mobile margins
+   §7.3 asymmetric composition · §8 deep blacks, high contrast, controlled highlights */
+.hero {
+  position: relative;
+  min-height: 670px;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  align-items: center;
+  padding: clamp(104px, 13vh, 150px) var(--sl-margin) clamp(44px, 7vh, 70px);
+  /* §8: one deep-black scrim defined once, weighted left so the content side
+     stays high-contrast and the image keeps a single point of focus.
+     Pages set --hero-image; Home is the default. */
+  background:
+    linear-gradient(90deg, rgba(10,10,10,.97) 0%, rgba(10,10,10,.92) 42%, rgba(10,10,10,.55) 74%, rgba(10,10,10,.28) 100%),
+    var(--hero-image, url(/images/home.webp));
+  background-size: cover;
+  background-position: center right;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* §7.2 brand margins · §4 SL Black. Replaces the inline padding/background
+   that each detail page previously carried. */
+.page-content {
+  background: var(--sl-black);
+  padding: 60px var(--sl-margin);
+}
+
+/* §7.5: the gold radial glow and white top-sheen were ornament — removed. */
+
+/* §7.3 preferred asymmetric weight: content holds the left 6 of 12 columns,
+   leaving the right half as active negative space (§7.4). */
+.hero-content {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / span 6;
+  padding-top: 40px;
+  /* The entrance is a GSAP timeline; the CSS keyframe it used to run was
+     removed so the two aren't animating the same element at once. */
+}
+
+/* §6: the brand tagline. Verified Cyan, the single permitted accent. */
+.eyebrow {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  letter-spacing: .2em;
+  font-size: 15px;
+  margin-bottom: 24px;
+}
+
+.eyebrow h2 {
+  font-family: var(--sl-font-body);
+  font-size: inherit;
+  font-weight: 500;
+  letter-spacing: inherit;
+}
+
+/* §5: Canela, ALL CAPS, wide tracking, large sizes only. §7.5 no text shadow. */
+.hero h1 {
+  font-size: var(--fs-3xl);
+  line-height: 1.02;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--sl-white);
+  margin-bottom: 24px;
+}
+
+/* §4: cyan is reserved for verification and active status, so the headline
+   stays SL White — restraint over decoration (§2.4, §6 "sophisticated"). */
+.hero h1 span {
+  color: var(--sl-white);
+}
+
+.hero p {
+  max-width: 610px;
+  color: var(--sl-white);
+  font-size: 17px;
+  margin-bottom: 34px;
+}
+
+.buttons {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+
+
+
+.side-socials {
+  position: absolute;
+  top: 180px;
+  right: 24px;
+  display: grid;
+  gap: 16px;
+  z-index: 10;
+}
+
+.side-socials a {
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(242, 242, 240, 0.12);
+  background: rgba(10, 10, 10, 0.45);
+  color: var(--sl-white);
+  transition: transform .2s ease, border-color .2s ease, background .2s ease;
+}
+
+.side-socials a:hover {
+  transform: translateY(-4px) scale(1.05);
+  border-color: var(--sl-cyan);
+  background: rgba(44, 201, 201, 0.12);
+}
+
+.side-socials a[aria-label="WhatsApp"]:hover {
+  background: rgba(44, 201, 201, 0.12);
+  border-color: var(--sl-cyan);
+}
+
+.side-socials a:hover svg,
+.side-socials a:hover img {
+  transform: scale(1.08);
+}
+
+.side-socials a svg,
+.side-socials a img {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.side-socials a > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.side-socials a[aria-label="WhatsApp"] {
+  border-color: rgba(242, 242, 240, 0.18);
+  background: rgba(10, 10, 10, 0.45);
+}
+
+.side-socials a[aria-label="WhatsApp"] img {
+  filter: brightness(0) invert(1);
+}
+
+
+
+/* §5: Söhne, medium weight. §2.6 sharp geometric forms — square corners. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 27px;
+  min-width: 174px;
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  border-radius: 0;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+/* §4: the primary action is the "active" element, so it carries Verified Cyan.
+   Text is SL Black — SL White on cyan fails contrast at this luminance. */
+.btn-primary {
+  background: var(--sl-cyan);
+  color: var(--sl-black);
+  /* §7.5: gradient and drop shadow removed — flat, structural. */
+}
+
+.btn-outline {
+  border: 1px solid var(--sl-white);
+  color: var(--sl-white);
+  background: transparent;
+}
+
+.btn-primary:hover {
+  background: var(--sl-white);
+  color: var(--sl-black);
+}
+
+.btn-outline:hover {
+  border-color: var(--sl-cyan);
+  color: var(--sl-cyan);
+  background: transparent;
+}
+
+.side-socials {
+  position: fixed;
+  right: 16px;
+  top: 50vh;
+  transform: translateY(-50%);
+  z-index: 999;
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 1024px) {
+  .side-socials {
+    right: 10px;
+    gap: 10px;
+    z-index: 50;
+  }
+
+  .side-socials a {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.side-socials a {
+  width: 45px;
+  height: 45px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(10, 10, 10, 0.75);
+  border: 1px solid rgba(242, 242, 240, 0.16);
+  color: var(--sl-white);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+section {
+  padding: 48px var(--sl-margin) 0;
+}
+
+/* §7.3 / FIG 07.2 explicitly says AVOID centered, symmetrical arrangements,
+   so section headings are left-aligned on the grid. */
+.section-heading {
+  text-align: left;
+  margin-bottom: 40px;
+}
+
+/* §5: Söhne at 13px — Canela is large sizes only. Medium weight, not 800. */
+.section-heading .small {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  letter-spacing: .2em;
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.section-heading h2 {
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+}
+
+/* §8 deep blacks, controlled highlights. §7.2 brand margins.
+   Parallax removed as embellishment (§7.5). */
+.services-area {
+  background:
+    linear-gradient(135deg, rgba(10,10,10,.94), rgba(10,10,10,.88)),
+    url('/images/contactus.webp');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+  padding-inline: var(--sl-margin);
+  padding-bottom: 42px;
+}
+
+/* §7.1: twelve-column grid. Four cards per row, each spanning 3 of 12. */
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  max-width: var(--sl-maxw);
+  margin: 0 auto;
+}
+
+.services-grid > * {
+  grid-column: span 3;
+}
+
+/* §7.5: no drop shadow, no gradient fill, no decorative overlay.
+   Flat SL Surface with a single structural hairline. */
+/* No forced height: grid items already stretch to match the tallest in their
+   row, so a min-height only added dead space under the shorter descriptions. */
+.service-card {
+  border: 1px solid rgba(242, 242, 240, 0.12);
+  background: var(--sl-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* §4: cyan marks the active element — the card under the cursor.
+   No lift, no scale, no shadow. */
+.service-card:hover {
+  border-color: var(--sl-cyan);
+}
+
+.service-top {
+  padding: 27px 24px 10px;
+}
+
+/* §7.3: left-aligned to match the heading, not centred. */
+.service-svg {
+  width: 48px;
+  height: 48px;
+  margin: 0 0 22px;
+}
+
+/* §5: at 17px this is below Canela's "large sizes only" threshold,
+   so it uses Söhne. §7.3: left-aligned, not centered. */
+.service-card h3 {
+  font-family: var(--sl-font-body);
+  text-align: left;
+  text-transform: uppercase;
+  font-size: 17px;
+  letter-spacing: .08em;
+  margin-bottom: 14px;
+  font-weight: 500;
+  color: var(--sl-white);
+}
+
+/* §5: Söhne, sentence case, consistent line spacing. */
+.service-card p {
+  color: var(--sl-white);
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.photo {
+  margin-top: auto;
+  background-size: cover;
+  background-position: center;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+  filter: saturate(.95) contrast(1.05);
+  transition: filter .35s ease;
+}
+
+
+/* §7.3: left-aligned, not centred. §7.5: no lift on hover. */
+
+
+
+/* §5: 18px is below Canela's "large sizes only" threshold, so Söhne —
+   not the bare Georgia serif that was here. */
+
+
+
+.trust-item.featured h4,
+
+
+/* §7.1 twelve-column grid · §7.2 brand margins · §7.3 asymmetric weight
+   §8 photography: high contrast, deep blacks, controlled highlights.
+   The parallax (background-attachment: fixed) was removed as embellishment
+   under §7.5 — structure is carried by type and space alone. */
+.about-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  padding: 52px var(--sl-margin) 36px;
+  background:
+    linear-gradient(90deg, rgba(10,10,10,.95) 0%, rgba(10,10,10,.88) 45%, rgba(10,10,10,.55) 100%),
+    url('/images/aboutis.webp');
+  background-size: cover;
+  background-position: center;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* §7.1 12-column grid · §7.2 brand margins · §4 flat SL Black.
+   §9: the book pairs a left brand panel with a right form column. */
+.enquiry-page {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  align-items: start;
+  padding: 52px var(--sl-margin) 36px;
+  background: var(--sl-black);
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* --- Left brand panel (4 of 12) --- */
+.enquiry-brand {
+  grid-column: span 4;
+  padding: 38px 0;
+}
+
+.enquiry-brand-logo {
+  width: min(100%, 240px);
+  margin-bottom: 40px;
+}
+
+/* §5: Canela, Title Case, large. §4: the second line takes the accent,
+   matching the book's own "ENQUIRY FOR / DESIGN SERVICES" treatment. */
+.enquiry-brand h2 {
+  font-size: var(--fs-xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+  margin-bottom: 18px;
+}
+
+.enquiry-brand h2 span {
+  color: var(--sl-cyan);
+}
+
+.enquiry-brand > p {
+  color: var(--sl-white);
+  opacity: .72;
+  font-size: 15px;
+  max-width: 34ch;
+  margin-bottom: 32px;
+}
+
+.enquiry-trust {
+  list-style: none;
+  display: grid;
+  gap: 18px;
+}
+
+.enquiry-trust li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: var(--sl-white);
+}
+
+.enquiry-trust svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  color: var(--sl-cyan);
+}
+
+/* --- Right form column (8 of 12) --- */
+
+/* Icon sits inside the control, so the control is padded to clear it. */
+.field {
+  position: relative;
+  display: block;
+  margin-bottom: var(--sl-gutter);
+}
+
+.field > svg {
+  position: absolute;
+  left: 16px;
+  top: 17px;
+  width: 18px;
+  height: 18px;
+  color: var(--sl-white);
+  opacity: .45;
+  pointer-events: none;
+}
+
+.field input,
+.field select,
+.field textarea {
+  padding-left: 46px;
+  margin: 0;
+}
+
+.field-area > svg {
+  top: 17px;
+}
+
+.field textarea {
+  min-height: 132px;
+  margin-top: 0;
+}
+
+/* §5: system information in IBM Plex Mono. */
+.enquiry-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+  color: var(--sl-white);
+  opacity: .72;
+}
+
+.enquiry-note svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.enquiry-note span {
+  color: var(--sl-cyan);
+}
+
+/* §7.3: content holds the left 6 of 12; the right half is active
+   negative space (§7.4), matching FIG 07.3 "preferred: asymmetric weight". */
+.about-block {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / span 6;
+  padding-top: 18px;
+}
+
+/* §5: Söhne at this size — Canela is large sizes only. */
+.about-block .small {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: .2em;
+  font-size: 15px;
+  margin-bottom: 12px;
+}
+
+/* §5: Canela, ALL CAPS, wide tracking, large size. */
+.about-block h2 {
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+  margin-bottom: 20px;
+}
+
+.about-block p {
+  color: var(--sl-white);
+  font-size: 16px;
+  max-width: 540px;
+  margin-bottom: 10px;
+}
+
+/* `.signature` was removed: it set a script face ("Brush Script MT") as a
+   fourth typeface, and §5 permits exactly three. It was also dead code —
+   no page referenced the class. */
+
+.three-points {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  max-width: 520px;
+}
+
+
+
+/* §7.5: the corner glow and gradient fill were ornament — flat SL Surface.
+   §7.3: holds 8 of 12 columns, leaving the right as negative space (§7.4). */
+.enquiry-card {
+  grid-column: span 8;
+  background: var(--sl-surface);
+  border: 1px solid rgba(242, 242, 240, 0.12);
+  padding: 38px;
+}
+
+/* §5: Söhne at label size — Canela is large sizes only. */
+.enquiry-card .small {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: .2em;
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--sl-gutter);
+}
+
+/* §2.6 sharp geometric forms · §5 Söhne */
+input, select, textarea {
+  width: 100%;
+  padding: 15px 16px;
+  background: var(--sl-black);
+  color: var(--sl-white);
+  border: 1px solid rgba(242, 242, 240, 0.24);
+  border-radius: 0;
+  outline: none;
+  font-family: var(--sl-font-body);
+  font-size: 14px;
+}
+
+/* §4: the focused field is the active element. */
+input:focus, select:focus, textarea:focus {
+  border-color: var(--sl-cyan);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--sl-white);
+  opacity: .55;
+}
+
+select {
+  color: var(--sl-white);
+}
+
+textarea {
+  margin-top: 18px;
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* §4: SL Black on cyan. White on cyan measures ~1.8:1 and is unreadable. */
+/* §9: the book shows a full-width SEND ENQUIRY action with a leading icon. */
+.submit {
+  margin-top: 8px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid var(--sl-cyan);
+  padding: 17px 26px;
+  background: var(--sl-cyan);
+  color: var(--sl-black);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: .12em;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.submit svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--sl-white);
+  border-color: var(--sl-white);
+}
+
+.submit:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+/* §4 SL Black surface · §7.2 brand margins · §7.5 flat, no gradient */
+footer {
+  background: var(--sl-black);
+  padding: 48px var(--sl-margin) 24px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.page-main {
+  min-height: calc(100vh - 84px);
+  padding-top: clamp(140px, 16vw, 180px);
+}
+
+/* §7.1: all digital layouts sit on the 12-column grid.
+   Logo 3 · Quick Links 2 · Services 3 · Contact 2 · Follow 2 = 12. */
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  align-items: start;
+  margin-bottom: 40px;
+}
+
+.footer-grid > *:nth-child(1) { grid-column: span 3; }
+.footer-grid > *:nth-child(2) { grid-column: span 2; }
+.footer-grid > *:nth-child(3) { grid-column: span 3; }
+.footer-grid > *:nth-child(4) { grid-column: span 2; }
+.footer-grid > *:nth-child(5) { grid-column: span 2; }
+
+.footer-logo {
+  width: min(100%, 220px);
+}
+
+/* §5: Canela is "large sizes only", so these 14px labels stay in Söhne. */
+footer h4 {
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .12em;
+  margin-bottom: 12px;
+  color: var(--sl-white);
+}
+
+footer a, footer p {
+  display: block;
+  color: var(--sl-white);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+footer a {
+  opacity: .72;
+}
+
+footer a:hover {
+  opacity: 1;
+  color: var(--sl-cyan);
+}
+
+/* §5: IBM Plex Mono is specified for contact details. In Footer.jsx the only
+   <p> elements are the phone, email and location lines. */
+footer p {
+  font-family: var(--sl-font-mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+  opacity: .72;
+}
+
+.follow {
+  display: flex;
+  gap: 22px;
+  font-size: 25px;
+  align-items: center;
+}
+
+/* §7.3: left-aligned rather than centred. */
+.copyright {
+  text-align: left;
+  color: var(--sl-white);
+  opacity: .55;
+  font-size: 13px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+  padding-top: 20px;
+}
+
+@media (max-width: 1180px) {
+  .services-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .services-grid > * {
+    grid-column: auto;
+  }
+  .about-page,
+  .enquiry-page {
+    grid-template-columns: 1fr;
+  }
+  /* The 12-column spans only apply at full width. */
+  .about-block,
+  .enquiry-brand,
+  .enquiry-card {
+    grid-column: auto;
+  }
+  .enquiry-brand {
+    padding-bottom: 0;
+  }
+  .footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  /* The 12-column spans only apply at full width. */
+  .footer-grid > * {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 1024px) {
+  header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    grid-template-columns: 1fr;
+    /* §7.3: left-weighted, matching the desktop header. */
+    justify-items: start;
+    background: var(--sl-black);
+    padding: 10px var(--sl-margin);
+    gap: 12px;
+    z-index: 1000;
+    transition: transform 0.3s ease, padding 0.3s ease, background 0.3s ease;
+  }
+  header.scrolled-down {
+    transform: translateY(-100%);
+  }
+header.scrolled-up {
+    background: rgba(10, 10, 10, 0.98);
+    padding: 8px var(--sl-margin); /* Shrinks to save space */
+  }
+  .page {
+    overflow-x: hidden;
+    min-height: 100vh;
+    width: 100%;
+  }
+
+  .logo-wrap {
+    width: 204px;
+    transition: width 0.3s ease;
+  }
+  header.scrolled-up .logo-wrap {
+    width: 184px;
+  }
+
+ nav {
+    display: flex;
+    flex-wrap: nowrap; /* Prevents stacking */
+    overflow-x: auto; /* Allows horizontal scrolling */
+    -webkit-overflow-scrolling: touch; /* Smooth iOS scrolling */
+    width: 100%;
+    justify-content: flex-start;
+    gap: 20px;
+    padding-bottom: 8px;
+    font-size: 13px;
+  }
+  nav::-webkit-scrollbar {
+    display: none; /* Hides the ugly scrollbar */
+  }
+
+  /* §7.2: 24px minimum margin on mobile. The 12-column split collapses —
+     content takes the full measure rather than 6 of 12. */
+  .hero {
+    min-height: calc(100vh - 130px);
+    padding: 80px var(--sl-margin) 40px;
+    display: flex;
+    align-items: center;
+  }
+
+  .hero-content {
+    grid-column: 1 / -1;
+  }
+
+  .services-area {
+    height: auto;
+    padding-top: 56px;
+    padding-bottom: 48px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .about-page {
+    min-height: calc(100vh - 130px);
+    height: auto;
+    padding-top: 100px;
+    padding-bottom: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .enquiry-page {
+    min-height: calc(100vh - 130px);
+    height: auto;
+    padding-top: 80px;
+    padding-bottom: 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    /* §7.3: the card fills the measure rather than centring. */
+    align-items: stretch;
+  }
+
+  footer {
+    min-height: calc(100vh - 130px);
+    height: auto;
+    padding-top: 100px;
+  }
+
+
+  .services-grid,
+  .trust-row,
+  .form-grid,
+  .three-points,
+  .footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .services-grid > * {
+    grid-column: auto;
+  }
+
+  .footer-grid > * {
+    grid-column: auto;
+  }
+
+  .service-card {
+    min-height: auto;
+  }
+
+  /* `.photo { min-height: 220px }` used to live here, from when the image
+     frame was a fixed 220px box. The frame is now aspect-ratio: 3/2, so on a
+     phone it is about 109px tall — the old minimum forced the photo to 220px
+     inside it, and `overflow: hidden` clipped away half the picture. The photo
+     must simply fill its frame. */
+  .photo {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .about-page {
+    padding: 30px var(--sl-margin);
+  }
+
+  .enquiry-page {
+    padding: 30px var(--sl-margin);
+  }
+
+  .enquiry-card {
+    padding: 20px;
+  }
+
+}
+/* Toast Notification Styles */
+
+@media (max-width: 1024px) {
+  body {
+    overflow-x: hidden;
+  }
+}
+
+.toast {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  padding: 16px 24px;
+  /* §4: a success confirmation is a verification signal, which is exactly
+     what Verified Cyan is for — the success green is gone. SL Black text,
+     since SL White on cyan fails contrast. */
+  background-color: var(--sl-cyan);
+  color: var(--sl-black);
+  font-family: var(--sl-font-body);
+  font-size: 15px;
+  font-weight: 500;
+  border-radius: 0;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(30px);
+  transition: all 0.3s ease-in-out;
+  z-index: 9999;
+}
+
+.toast.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* The one deliberate departure from the three-colour palette. The brand book
+   has no provision for error states, and signalling a failed submission in a
+   brand colour would make it indistinguishable from the success toast. Kept
+   red for usability; flag if you want it forced into the palette. */
+.toast.error {
+  background-color: #dc3545;
+  color: var(--sl-white);
+}
+img, .photo {
+  max-width: 100%;
+  height: auto;
+  object-fit: cover; /* Keeps the aspect ratio without distortion */
+  display: block;
+}
+/* Contact Page Specific Styles */
+/* §7.1 12-column grid · §7.2 brand margins · §7.3 left-weighted, not centred
+   §8 deep-black scrim, single point of focus */
+.contact-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  align-items: center;
+  min-height: calc(100vh - 84px);
+  padding: clamp(104px, 13vh, 150px) var(--sl-margin) clamp(44px, 7vh, 70px);
+  background:
+    linear-gradient(90deg, rgba(10,10,10,.97) 0%, rgba(10,10,10,.92) 42%, rgba(10,10,10,.55) 74%, rgba(10,10,10,.28) 100%),
+    url('/images/aboutis.webp');
+  background-size: cover;
+  background-position: center;
+  text-align: left;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* §7.3 asymmetric weight: 7 of 12, leaving the right as negative space (§7.4). */
+.contact-content {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / span 7;
+}
+
+/* §5: Söhne at 15px — Canela is large sizes only. Medium weight, not 800. */
+.contact-content .small {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  letter-spacing: .2em;
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 12px;
+}
+
+.contact-content h2 {
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+
+.contact-content p {
+  color: var(--sl-white);
+  font-size: 17px;
+  margin-bottom: 48px;
+}
+
+.contact-details-grid {
+  display: grid;
+  /* minmax(0, 1fr): a plain 1fr track has an implicit min-width of "auto",
+     so one long unbreakable token (the mono-font email/phone text) forces
+     the column past the card's edge instead of wrapping inside it. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sl-gutter);
+}
+
+/* §7.5: flat SL Surface, no blur, no lift. §7.3: left-aligned contents. */
+.contact-card {
+  background: var(--sl-surface);
+  border: 1px solid rgba(242, 242, 240, 0.12);
+  padding: 36px 28px;
+  transition: border-color 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* §4: cyan marks the active element. */
+.contact-card:hover {
+  border-color: var(--sl-cyan);
+}
+
+/* §4: icons are marks, so SL White — matching .contact-card img, which was
+   inconsistently white while this was cyan. */
+.contact-card svg {
+  width: 48px;
+  height: 48px;
+  color: var(--sl-white);
+  margin-bottom: 20px;
+}
+
+/* §4: icons are marks, so they render SL White. The previous filter chain
+   converted them to gold, which appears nowhere in the brand book. */
+.contact-card img {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 20px;
+  filter: brightness(0) invert(1) brightness(0.95);
+}
+
+/* §5: 22px sits below Canela's "large sizes only" threshold, so Söhne. */
+.contact-card h3 {
+  font-family: var(--sl-font-body);
+  font-size: 18px;
+  color: var(--sl-white);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 10px;
+  font-weight: 500;
+  /* Two ordinary words ("WHATSAPP BUSINESS") should only ever wrap at the
+     space between them, never split mid-word. Without this it inherits
+     `overflow-wrap: break-word` from body and slices words in half. */
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+/* §5: IBM Plex Mono is specified for contact details. These <p> elements
+   hold the phone number and email address. */
+.contact-card p {
+  margin-bottom: 0;
+  font-family: var(--sl-font-mono);
+  font-size: 14px;
+  letter-spacing: .02em;
+  color: var(--sl-white);
+  opacity: .72;
+  width: 100%;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Mobile Responsiveness for Contact Grid */
+@media (max-width: 768px) {
+  .contact-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.follow a {
+  display: flex;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.follow a:hover {
+  color: var(--sl-cyan);
+}
+/* PROPERTY PAGE HERO */
+.prop-hero {
+  position: relative;
+  height: 80vh;
+  min-height: 600px;
+  display: flex;
+  align-items: center;
+  /* §8: same deep-black left-weighted scrim as every other hero.
+     §7.5: parallax removed. */
+  background:
+    linear-gradient(90deg, rgba(10,10,10,.97) 0%, rgba(10,10,10,.92) 42%, rgba(10,10,10,.55) 74%, rgba(10,10,10,.28) 100%),
+    url('/images/property-hero.webp');
+  background-size: cover;
+  background-position: center right;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+/* §7.2 brand margins · §7.5 no text shadow */
+.prop-hero-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 900px;
+  padding: 80px var(--sl-margin) 50px;
+  text-align: left;
+}
+.prop-hero-content h1 { font-family: var(--sl-font-display); font-size: 50px; color: var(--sl-white); line-height: 1.2; letter-spacing: .02em; margin-bottom: 20px; }
+.prop-hero-content h1 span { color: var(--sl-white); }
+
+/* PROPERTY PAGE SECTIONS — §7.3 left-aligned, not centred */
+.prop-services-sec { padding: 60px var(--sl-margin); background: var(--sl-black); }
+.prop-sec-title { display: flex; align-items: center; justify-content: flex-start; gap: 20px; margin-bottom: 50px; }
+/* §5: 24px is below Canela's "large sizes only" threshold, so Söhne. */
+.prop-sec-title h2 { font-family: var(--sl-font-body); font-size: 24px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--sl-white); }
+.prop-sec-title .line { height: 1px; width: 100px; background: rgba(242, 242, 240, 0.24); }
+
+/* FEATURES & FOOTER IMAGES — §7.1 on the 12-column grid */
+.prop-features-bar { display: grid; grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr)); gap: var(--sl-gutter); max-width: var(--sl-maxw); margin: 50px auto; border: 1px solid rgba(242, 242, 240, 0.12); padding: 30px; }
+.prop-feat { grid-column: span 3; text-align: left; }
+.prop-feat svg { width: 40px; color: var(--sl-white); }
+.prop-footer-images { display: flex; height: 250px; }
+.prop-slant-img { flex: 1; background-size: cover; background-position: center; }
+/* A duplicate .services-grid rule sat here and overrode the 12-column grid
+   above, centring the cards. Removed — §7.1 grid, §7.3 no centred layouts. */
+
+/* §4: "SL White — used for types and marks on dark backgrounds." The icons are
+   marks, so they render SL White, not cyan (cyan is verification/active only).
+   brightness(0) invert(1) gives pure #FFF; the final step brings it to #F2F2F0. */
+.service-svg {
+  width: 50px;
+  height: 50px;
+  margin: 0 0 15px;
+  filter: brightness(0) invert(1) brightness(0.95);
+}
+/* Hero Image Styling */
+.hero-image-only {
+  width: 100%;
+  line-height: 0; /* Removes small gap under images */
+}
+.hero-img {
+  width: 100%;
+  height: 400px; /* Set your desired height */
+  object-fit: cover;
+}
+
+/* Page Content Padding */
+.page-content {
+  padding: 60px var(--sl-margin);
+  background: var(--sl-black);
+}
+/* §7.3 left-aligned · §4 headings are SL White, not cyan */
+/* Add padding to the top of the body to account for a fixed/absolute header */
+/* Ensure the body doesn't have accidental margins */
+/* 1. Ensure the wrapper keeps the overlay contained */
+/* Every card photo is generated at exactly 3:2, so matching the frame to that
+   ratio means `cover` crops nothing — the whole product stays visible, and the
+   frame scales with the card instead of being pinned to a fixed height. */
+.card-img-wrap {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  width: 100%;
+}
+
+/* 2. Hide the buttons and overlay by default */
+.card-hover-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(10, 10, 10, 0.82); /* SL Black scrim so the actions stay legible */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 15px;
+  
+  /* These two lines are what hide it before hover */
+  opacity: 0; 
+  visibility: hidden; 
+  
+  transition: all 0.3s ease; /* Makes it fade in smoothly */
+}
+
+/* 3. Show the buttons ONLY when the mouse hovers over the card */
+.service-card:hover .card-hover-overlay {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 4. Optional: Blur the background photo when hovering to make buttons readable */
+.photo {
+  height: 100%;
+  width: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  transition: filter 0.3s ease;
+}
+
+.service-card:hover .photo {
+  filter: blur(4px);
+}
+
+/* §2.6 sharp geometric forms — square corners, no radius.
+   §4: the primary action carries Verified Cyan; the secondary is outlined. */
+.btn-enquiry, .btn-whatsapp {
+  padding: 10px 25px;
+  text-decoration: none;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: .12em;
+  border-radius: 0;
+  font-size: 13px;
+  text-align: center;
+  width: 140px;
+  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+}
+
+.btn-enquiry {
+  background: var(--sl-cyan);
+  color: var(--sl-black);
+  border: 1px solid var(--sl-cyan);
+}
+
+.btn-whatsapp {
+  background: transparent;
+  color: var(--sl-white);
+  border: 1px solid var(--sl-white);
+}
+
+.btn-enquiry:hover {
+  background: var(--sl-white);
+  border-color: var(--sl-white);
+}
+
+.btn-whatsapp:hover {
+  border-color: var(--sl-cyan);
+  color: var(--sl-cyan);
+}
+/* BRANDS BANNER SECTION — §7.2 brand margins */
+.brands-banner-sec {
+  width: 100%;
+  max-width: var(--sl-maxw);
+  margin: 0 auto 60px;
+  padding: 0 var(--sl-margin);
+}
+
+.brands-banner-img {
+  width: 100%;
+  height: 180px; /* Slightly taller to fit the logos safely */
+  object-fit: cover; /* Stretches width, crops height */
+  object-position: center; /* Ensures the logos stay in the middle */
+  border-radius: 0;
+}
+/* Used for exclusivity and verification statements ("✓ 100% Authentic",
+   "Exclusively at Service Link Islamabad"), which is precisely the job §4
+   assigns to Verified Cyan. */
+.text-accent {
+  color: var(--sl-cyan);
+  font-weight: 500;
+}
+
+/* `.service-top h3` previously re-set Poppins and gold here. Same specificity
+   as `.service-card h3` but later in the file, so it silently won and turned
+   every card title gold. Removed — the card rule above is authoritative. */
+/* JET FEATURES SECTION — §4 SL Black · §7.2 brand margins */
+.jet-features-sec {
+  background-color: var(--sl-black);
+  padding: 60px var(--sl-margin);
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* §7.1: on the 12-column grid, four items at 3 columns each. */
+.jet-features-container {
+  max-width: var(--sl-maxw);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--sl-gutter);
+  align-items: stretch;
+}
+
+/* §7.3: left-aligned, not centred. */
+.jet-feature-item {
+  grid-column: span 3;
+  text-align: left;
+  position: relative;
+}
+
+/* Draws the vertical line between items */
+.jet-feature-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 10%;
+  right: 0;
+  height: 80%;
+  width: 1px;
+  /* §4: a divider is structure, not verification — SL White hairline. */
+  background-color: rgba(242, 242, 240, 0.12);
+}
+
+/* The ring is one of the book's three recurring motifs, so the circle stays.
+   §7.3: left-aligned rather than centred. */
+.feature-icon-circle {
+  width: 70px;
+  height: 70px;
+  border: 1px solid rgba(242, 242, 240, 0.24);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 15px;
+}
+
+/* §4: icons are marks, so SL White. */
+.feature-icon-circle svg {
+  width: 32px;
+  height: 32px;
+  fill: var(--sl-white);
+}
+
+.jet-feature-item h4 {
+  font-family: var(--sl-font-body);
+  color: var(--sl-cyan);
+  font-size: 13px;
+  margin-bottom: 8px;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.jet-feature-item p {
+  font-size: 12px;
+  color: var(--sl-white);
+  opacity: .72;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* MANDATORY RESPONSIVE FIXES */
+@media (max-width: 900px) {
+  .jet-features-container {
+    flex-wrap: wrap;
+    gap: 30px 10px;
+  }
+  .jet-feature-item {
+    flex: 1 1 45%; /* Forces two items per row */
+  }
+  .jet-feature-item::after {
+    display: none; /* Disables lines to prevent broken layout */
+  }
+}
+
+@media (max-width: 500px) {
+  .jet-feature-item {
+    flex: 1 1 100%; /* Stacks items vertically on small phones */
+  }
+}
+/* SINGLE IMAGE BANNER (LAWYER PAGE) */
+.single-image-banner {
+  max-width: 1000px; /* Limits how wide the image gets on huge screens */
+  margin: 0 auto;    /* Centers the image perfectly */
+  background: none;  /* Removes any card background color */
+}
+
+.single-image-banner .banner-wrap {
+  height: 80vh;      /* Makes the image tall and responsive */
+  min-height: 400px;
+  border-radius: 0;
+}
+/* Forces the dropdown box to be black with white text */
+.dark-dropdown {
+  background-color: var(--sl-black);
+  color: var(--sl-white);
+  border: 1px solid rgba(242, 242, 240, 0.24);
+}
+
+/* Styles the dropdown list items */
+.dark-dropdown option {
+  background-color: var(--sl-black);
+  color: var(--sl-white);
+  padding: 5px;
+}
+
+/* Category headings inside the dropdown, on the SL Surface tone. */
+.dark-dropdown optgroup {
+  background-color: var(--sl-surface);
+  color: var(--sl-white);
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* Keeps the "Service Required" placeholder muted until a choice is made. */
+.dark-dropdown:invalid {
+  color: rgba(242, 242, 240, 0.55);
+}
+
+/* FOR PHONE SPECIAL SETTING TO STOP FIXED NAVBAR
+/* MOBILE FIX: Make navbar scroll away on phones */
+@media (max-width: 768px) {
+  header {
+    position: relative !important; /* Forces the header to stay at the top of the document */
+  }
+
+  body {
+    padding-top: 0 !important; /* Removes the gap we previously added for the fixed header */
+  }
+}
+
+/* fIX THE CARDS IN SITE
+/* Service cards stay two-up on phones rather than stacking. The !important
+   here is legacy; it was overriding the responsive rules further down. */
+@media (max-width: 768px) {
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .services-grid > * {
+    grid-column: auto;
+  }
+  
+  /* Ensures the cards themselves don't overflow the screen width */
+  .service-card {
+    width: 100% !important; 
+    max-width: 100%;
+  }
+}
+/* ENQUIRY FORM BUTTONS */
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.or-divider {
+  color: var(--sl-white);
+  opacity: .55;
+  font-family: var(--sl-font-body);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .12em;
+}
+
+/* §4: only three brand colours exist, so the WhatsApp green (#25D366) has
+   been dropped. This is the secondary action, so it takes the SL White
+   outline — matching the WhatsApp button on the service cards. */
+.btn-form-whatsapp {
+  padding: 15px 25px;
+  background: transparent;
+  color: var(--sl-white);
+  text-decoration: none;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: .12em;
+  border-radius: 0;
+  font-size: 13px;
+  text-align: center;
+  transition: border-color .2s ease, color .2s ease;
+  border: 1px solid var(--sl-white);
+  cursor: pointer;
+}
+
+.btn-form-whatsapp:hover {
+  border-color: var(--sl-cyan);
+  color: var(--sl-cyan);
+}
+
+/* The enquiry actions stay on one row; the labels shrink to fit. */
+@media (max-width: 600px) {
+  .form-actions {
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .btn-form-whatsapp {
+    flex: 1 1 0;
+    padding: 13px 10px;
+    font-size: 11px;
+    letter-spacing: .06em;
+  }
+
+  .or-divider {
+    flex: 0 0 auto;
+  }
+}
+/* ==========================================================================
+   HOME / ABOUT SECTIONS
+   Built on the 12-column grid (§7.1) with brand margins (§7.2), left-weighted
+   and asymmetric (§7.3), generous negative space (§7.4), no ornament (§7.5).
+   ========================================================================== */
+
+.band {
+  padding: var(--space-section) var(--sl-margin);
+  max-width: var(--sl-maxw);
+  margin-inline: auto;
+}
+
+/* Alternate bands sit on SL Surface so long pages have rhythm without rules. */
+.band-alt {
+  max-width: none;
+  background: var(--sl-surface);
+  border-block: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.band-alt > * {
+  max-width: var(--sl-maxw);
+  margin-inline: auto;
+}
+
+/* --- Section head ---
+   The deck's stacked square/ring/square motif was removed: it is a slide
+   template device from the presentation, not part of the brand system, and
+   repeating it per section is the ornamentation §7.5 rules out.
+   Structure is carried by the grid instead — heading left, lead offset right,
+   which is the asymmetric weight §7.3 asks for. */
+.band-head {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: 0 var(--sl-gutter);
+  align-items: baseline;
+  margin-bottom: var(--space-block);
+  padding-top: 22px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.band-head .small {
+  grid-column: 1 / -1;
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  font-size: var(--fs-sm);
+  margin-bottom: 20px;
+}
+
+.band-head h2 {
+  grid-column: 1 / span 6;
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+  max-width: 18ch;
+}
+
+.band-lead {
+  grid-column: 8 / span 5;
+  font-size: var(--fs-md);
+  color: var(--sl-white);
+  opacity: .72;
+  max-width: 56ch;
+}
+
+.band-foot {
+  margin-top: var(--space-block);
+}
+
+/* --- Index list: the editorial device, numerals + rules --- */
+.index-list {
+  list-style: none;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.index-list li {
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.index-list a {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 4fr) minmax(0, 6fr) 40px;
+  gap: var(--sl-gutter);
+  align-items: baseline;
+  padding: 26px 0;
+}
+
+.index-num {
+  font-family: var(--sl-font-mono);
+  font-size: var(--fs-xs);
+  color: var(--sl-cyan);
+}
+
+.index-title {
+  font-family: var(--sl-font-body);
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--sl-white);
+}
+
+.index-body {
+  font-size: var(--fs-base);
+  color: var(--sl-white);
+  opacity: .6;
+}
+
+.index-arrow {
+  justify-self: end;
+  color: var(--sl-white);
+  opacity: .35;
+  font-size: var(--fs-lg);
+}
+
+/* §4: cyan marks the row under the cursor — an active state. */
+.index-list a:hover .index-title,
+.index-list a:hover .index-arrow {
+  color: var(--sl-cyan);
+  opacity: 1;
+}
+
+/* --- Process: five steps on the 12-column grid --- */
+.process-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--space-block) var(--sl-gutter);
+}
+
+.process-grid > li {
+  grid-column: span 4;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+  padding-top: 20px;
+}
+
+.process-num,
+.pillar-num {
+  display: block;
+  font-family: var(--sl-font-mono);
+  font-size: var(--fs-xs);
+  color: var(--sl-cyan);
+  margin-bottom: 16px;
+}
+
+.process-grid h3,
+.pillar-grid h3 {
+  font-family: var(--sl-font-body);
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--sl-white);
+  margin-bottom: 10px;
+}
+
+.process-grid p,
+.pillar-grid p {
+  font-size: var(--fs-base);
+  color: var(--sl-white);
+  opacity: .68;
+  max-width: 42ch;
+}
+
+/* --- Pillars: four across --- */
+.pillar-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--space-block) var(--sl-gutter);
+}
+
+.pillar-grid > article {
+  grid-column: span 3;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+  padding-top: 20px;
+}
+
+/* --- Closing band --- */
+.cta-band {
+  padding: var(--space-section) var(--sl-margin);
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.cta-inner {
+  max-width: var(--sl-maxw);
+  margin-inline: auto;
+}
+
+.cta-band h2 {
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+  margin-bottom: 16px;
+}
+
+.cta-band p {
+  font-size: var(--fs-md);
+  color: var(--sl-white);
+  opacity: .72;
+  margin-bottom: var(--space-block);
+  max-width: 48ch;
+}
+
+@media (max-width: 900px) {
+  /* The head stacks: heading then lead, both full width. */
+  .band-head > .small,
+  .band-head h2,
+  .band-lead {
+    grid-column: 1 / -1;
+  }
+
+  .band-lead {
+    margin-top: 18px;
+  }
+
+  .index-list a {
+    grid-template-columns: 44px minmax(0, 1fr) 28px;
+    row-gap: 8px;
+  }
+
+  /* The description drops beneath the title rather than being squeezed. */
+  .index-body {
+    grid-column: 2 / -1;
+  }
+
+  .process-grid > li,
+  .pillar-grid > article {
+    grid-column: span 6;
+  }
+}
+
+@media (min-width: 901px) and (max-width: 1180px) {
+  .process-grid > li {
+    grid-column: span 6;
+  }
+
+  .pillar-grid > article {
+    grid-column: span 6;
+  }
+}
+
+/* ==========================================================================
+   MOBILE NAVIGATION
+   Replaces the horizontally-scrolling nav strip, which was hard to use and
+   hid links off-screen with no affordance that more existed.
+   ========================================================================== */
+
+.nav-toggle {
+  display: none;
+  justify-self: end;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 1px solid rgba(242, 242, 240, 0.24);
+  border-radius: 0;
+  cursor: pointer;
+  position: relative;
+  z-index: 30;
+}
+
+.nav-toggle span {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--sl-white);
+  transition: transform .28s ease, opacity .2s ease;
+}
+
+.nav-toggle span:first-child { top: 18px; }
+.nav-toggle span:last-child  { top: 25px; }
+
+header.nav-open .nav-toggle span:first-child {
+  transform: translateY(3.5px) rotate(45deg);
+}
+
+header.nav-open .nav-toggle span:last-child {
+  transform: translateY(-3.5px) rotate(-45deg);
+}
+
+@media (max-width: 1024px) {
+  header {
+    grid-template-columns: 1fr auto;
+  }
+
+  .nav-toggle {
+    display: block;
+  }
+
+  .nav-desktop {
+    display: none;
+  }
+
+  /* Full-height panel. It sits BELOW the header in z-order so the logo and the
+     close button stay visible and tappable, and its top padding clears them. */
+  .nav-mobile {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 2px;
+    padding: 110px var(--sl-margin) 40px;
+    background: var(--sl-black);
+    overflow-y: auto;
+    font-family: var(--sl-font-body);
+    font-size: var(--fs-xl);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    font-weight: 500;
+    /* Hidden without display:none so it can transition, and aria-hidden keeps
+       it out of the accessibility tree while closed. */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-8px);
+    transition: opacity .26s ease, transform .26s ease, visibility .26s;
+  }
+
+  .nav-mobile.is-open {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .nav-mobile a {
+    display: block;
+    padding: 16px 0;
+    border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+  }
+
+  .nav-mobile a.active {
+    color: var(--sl-cyan);
+  }
+}
+
+/* The panel only exists below the desktop breakpoint. */
+@media (min-width: 1025px) {
+  .nav-mobile {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   404
+   ========================================================================== */
+
+.notfound {
+  min-height: 70vh;
+  display: grid;
+  align-items: center;
+  padding: var(--space-section) var(--sl-margin);
+}
+
+.notfound-inner {
+  max-width: var(--sl-maxw);
+  margin-inline: auto;
+  width: 100%;
+}
+
+.notfound-code {
+  display: block;
+  font-family: var(--sl-font-mono);
+  font-size: var(--fs-sm);
+  color: var(--sl-cyan);
+  letter-spacing: var(--track-label);
+  margin-bottom: 20px;
+}
+
+.notfound h1 {
+  font-size: var(--fs-2xl);
+  text-transform: uppercase;
+  color: var(--sl-white);
+  margin-bottom: 16px;
+}
+
+.notfound p {
+  font-size: var(--fs-md);
+  color: var(--sl-white);
+  opacity: .72;
+  margin-bottom: var(--space-block);
+  max-width: 46ch;
+}
+
+/* ==========================================================================
+   ABOUT — mission, positioning, personality
+   ========================================================================== */
+
+/* §5: the Mission is a hero statement, so it takes the display face. */
+.mission-quote {
+  font-family: var(--sl-font-display);
+  font-variation-settings: var(--sl-display-axes);
+  font-size: var(--fs-xl);
+  line-height: 1.32;
+  letter-spacing: 0.01em;
+  color: var(--sl-white);
+  max-width: 30ch;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(var(--sl-columns), minmax(0, 1fr));
+  gap: var(--space-block) var(--sl-gutter);
+  align-items: start;
+}
+
+.split > *:first-child { grid-column: span 6; }
+.split > *:last-child  { grid-column: 8 / span 5; }
+
+.split .small {
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  font-size: var(--fs-sm);
+  margin-bottom: 14px;
+}
+
+.split-lead {
+  font-size: var(--fs-md);
+  color: var(--sl-white);
+  opacity: .82;
+  max-width: 46ch;
+}
+
+/* The book states personality as pairs: what the brand is, and what it is not. */
+.personality {
+  list-style: none;
+}
+
+.personality li {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.personality li:first-child {
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.personality .is {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  color: var(--sl-white);
+  min-width: 8ch;
+}
+
+.personality .isnt {
+  font-size: var(--fs-lg);
+  color: var(--sl-white);
+  opacity: .42;
+}
+
+@media (max-width: 900px) {
+  .split > *:first-child,
+  .split > *:last-child {
+    grid-column: span 12;
+  }
+}
+
+/* --- About: the Mission set as the page's single large statement ---
+   Deliberately the only place the display face appears at this size on the
+   page, so it carries weight without needing decoration (§2.4, §6 restraint). */
+.mission-band .small {
+  display: block;
+  color: var(--sl-cyan);
+  text-transform: uppercase;
+  font-family: var(--sl-font-body);
+  font-weight: 500;
+  letter-spacing: var(--track-label);
+  font-size: var(--fs-sm);
+  margin-bottom: 28px;
+  padding-top: 22px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+.mission-band .mission-quote {
+  max-width: 24ch;
+  font-size: var(--fs-2xl);
+  line-height: 1.22;
+}
+
+/* ==========================================================================
+   RESPONSIVE + TOUCH
+   Two rules govern this block:
+   1. Hover is a pointer capability, not a screen size. Anything that REVEALS
+      content on hover must have a touch equivalent, or that content does not
+      exist on a phone.
+   2. The hero must not exceed the viewport on a small screen, or the visitor
+      scrolls a full screen before learning anything.
+   ========================================================================== */
+
+/* --- Hero on small screens ---
+   The 90deg left-weighted scrim assumes a wide canvas with the subject on the
+   right. On a narrow screen there is no "left half", so it becomes a vertical
+   scrim and the image is framed slightly high, keeping the subject in view
+   rather than showing a zoomed slice of its right edge. */
+@media (max-width: 780px) {
+  .hero {
+    min-height: 0;
+    padding: 104px var(--sl-margin) 56px;
+    background:
+      linear-gradient(180deg, rgba(10,10,10,.62) 0%, rgba(10,10,10,.84) 52%, rgba(10,10,10,.97) 100%),
+      var(--hero-image, url(/images/home.webp));
+    background-size: cover;
+    background-position: center 30%;
+  }
+
+  .hero-content {
+    padding-top: 0;
+  }
+
+  .hero p {
+    font-size: var(--fs-base);
+  }
+
+  .prop-hero,
+  .contact-hero {
+    height: auto;
+    min-height: 0;
+    padding: 104px var(--sl-margin) 56px;
+    background-position: center 30%;
+  }
+
+  .prop-hero {
+    background-image:
+      linear-gradient(180deg, rgba(10,10,10,.62) 0%, rgba(10,10,10,.84) 52%, rgba(10,10,10,.97) 100%),
+      url('/images/property-hero.webp');
+  }
+
+  .about-page {
+    min-height: 0;
+    background-position: center 30%;
+  }
+}
+
+/* --- Touch devices: reveal what hover would have hidden ---
+   The card actions were opacity:0 behind :hover, so on a phone the Enquiry and
+   WhatsApp buttons were unreachable. They now sit permanently at the foot of
+   the image under a short scrim. */
+@media (hover: none) {
+  /* Never draw the actions over the photo on touch — the card image is only
+     about 110px tall at two-up, and the buttons hid the product entirely. */
+  .card-hover-overlay {
+    display: none;
+  }
+
+  .card-actions {
+    display: flex;
+  }
+
+  /* The blur exists to make hover-revealed buttons legible; with the scrim
+     doing that job, blurring the product would only hide it. */
+  .service-card .photo,
+  .service-card:hover .photo {
+    filter: saturate(.95) contrast(1.05);
+  }
+}
+
+/* --- Touch feedback ---
+   With no hover state, a tap needs to acknowledge itself. */
+@media (hover: none) {
+  .btn:active,
+  .submit:active,
+  .btn-enquiry:active,
+  .btn-whatsapp:active,
+  .btn-form-whatsapp:active {
+    opacity: .68;
+  }
+
+  .service-card:active {
+    border-color: var(--sl-cyan);
+  }
+
+  .index-list a:active .index-title,
+  .index-list a:active .index-arrow,
+  .contact-card:active h3,
+  footer a:active {
+    color: var(--sl-cyan);
+    opacity: 1;
+  }
+
+  .contact-card:active {
+    border-color: var(--sl-cyan);
+  }
+}
+
+/* --- Tap targets ---
+   Anything interactive needs roughly 44px of height to be comfortable. */
+@media (max-width: 1024px) {
+  footer a {
+    display: block;
+    padding: 7px 0;
+  }
+
+  .follow a {
+    padding: 8px;
+  }
+
+  .index-list a {
+    padding: 20px 0;
+  }
+
+  .contact-link {
+    display: inline-block;
+    padding: 4px 0;
+  }
+}
+
+/* --- Small-screen layout tightening --- */
+@media (max-width: 780px) {
+  .band,
+  .cta-band,
+  .notfound {
+    padding-left: var(--sl-margin);
+    padding-right: var(--sl-margin);
+  }
+
+  /* Two service cards per row reads better than one giant column. */
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .service-top {
+    padding: 18px 16px 10px;
+  }
+
+  .service-card h3 {
+    font-size: var(--fs-base);
+  }
+
+  .service-card p {
+    font-size: var(--fs-xs);
+  }
+
+  .enquiry-card {
+    padding: 24px 20px;
+  }
+
+  /* Name and phone stay side by side. */
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+  }
+
+  .form-actions {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .buttons {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Two-up is kept at every width. The card copy tightens instead. */
+  .services-grid {
+    gap: 12px;
+  }
+
+  .service-top {
+    padding: 14px 12px 8px;
+  }
+}
+
+/* Guard against any single long token forcing a horizontal scrollbar. */
+body {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 620px) {
+  .contact-details-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .contact-card {
+    padding: 20px 14px;
+  }
+
+  .contact-card h3 {
+    font-size: 15px;
+    letter-spacing: .05em;
+  }
+}
+
+/* Two columns at 375px leaves each card ~150px wide — not enough room for
+   an email address in mono type without shattering into 4+ broken lines.
+   Below 480px the contact cards stack to one column so the text reads. */
+@media (max-width: 480px) {
+  .contact-details-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  /* Grid, not flex-row: the icon spans both text rows while the heading and
+     the phone/email sit stacked beside it, all without changing the DOM
+     order (icon, h3, p) that the desktop column layout also relies on. */
+  .contact-card {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: 14px;
+    padding: 18px 16px;
+  }
+
+  .contact-card img,
+  .contact-card svg {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    margin-bottom: 0;
+  }
+
+  .contact-card h3 {
+    grid-column: 2;
+    grid-row: 1;
+    margin-bottom: 4px;
+  }
+
+  .contact-card p {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+/* ==========================================================================
+   TWO-UP ON SMALL SCREENS
+   Everything that can sensibly sit two-in-a-row does, at every width.
+   Where 2-up makes a label too long for its box, the label shrinks rather
+   than the layout breaking.
+   ========================================================================== */
+
+@media (max-width: 780px) {
+  /* CTA pairs stay side by side instead of stacking full width. */
+  .buttons {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .buttons .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    padding: 15px 10px;
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-align: center;
+  }
+
+  /* Footer columns two-up rather than one long stack. */
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px var(--sl-gutter);
+  }
+
+  .footer-grid > * {
+    grid-column: auto;
+  }
+
+  /* The logo column spans the full width above the two-up link columns. */
+  .footer-grid > *:nth-child(1) {
+    grid-column: 1 / -1;
+  }
+
+  /* About: positioning text and personality list two-up. */
+  .split > *:first-child,
+  .split > *:last-child {
+    grid-column: span 6;
+  }
+
+  .personality .is,
+  .personality .isnt {
+    font-size: var(--fs-base);
+  }
+
+  .personality li {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .personality .is {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Card copy tightens so two-up stays readable rather than dropping to one. */
+  .service-card h3 {
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+
+  .service-card p {
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .service-svg {
+    width: 32px;
+    height: 32px;
+    margin-bottom: 12px;
+  }
+
+  .card-actions {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .card-actions .btn-enquiry,
+  .card-actions .btn-whatsapp {
+    padding: 9px 4px;
+    font-size: 10px;
+    letter-spacing: .03em;
+  }
+
+  .contact-card h3 {
+    font-size: var(--fs-base);
+  }
+
+  .contact-card p {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+
+  .contact-card img,
+  .contact-card svg {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 12px;
+  }
+
+  /* Process and pillar text scales with the halved column. */
+  .process-grid h3,
+  .pillar-grid h3 {
+    font-size: var(--fs-base);
+  }
+
+  .process-grid p,
+  .pillar-grid p {
+    font-size: 12px;
+  }
+
+  .field input,
+  .field select,
+  .field textarea {
+    padding-left: 38px;
+    font-size: 13px;
+  }
+
+  .field > svg {
+    left: 12px;
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ==========================================================================
+   CARD ALIGNMENT + TOUCH ACTIONS
+   ========================================================================== */
+
+/* Titles and descriptions differ in length, which pushed each card's image to
+   a different height and left the row visibly ragged. Auto margin drives the
+   image to the bottom of the card, and because grid items already stretch to
+   the tallest in the row, every image now starts on the same line.
+   `:not(:first-child)` scopes this to the hub layout, where the image follows
+   the text — on detail pages the image is first and must stay at the top. */
+.card-img-wrap:not(:first-child) {
+  margin-top: auto;
+}
+
+/* The touch action row: a normal element at the foot of the card, so it can
+   never cover the photo. Hidden unless the device lacks hover. */
+.card-actions {
+  display: none;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid rgba(242, 242, 240, 0.12);
+}
+
+/* Detail pages put the image FIRST, then variable-length copy, then the
+   actions — so nothing pinned the action row and it landed at a different
+   height in every card. Pushing it down with an auto margin lands every row
+   on the same line, because grid items already stretch to equal height.
+   Scoped to the image-first layout: on hub cards the image already carries
+   the auto margin, and two auto margins would split the free space and open
+   a gap between the photo and the buttons. */
+.card-img-wrap:first-child ~ .card-actions {
+  margin-top: auto;
+}
+
+.card-actions .btn-enquiry,
+.card-actions .btn-whatsapp {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  padding: 11px 8px;
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+/* Declared last so it wins over the `.card-actions { display: none }` default
+   above — same specificity, so source order decides. */
+@media (hover: none) {
+  .card-actions {
+    display: flex;
+  }
+}
+
+/* Button labels must never break mid-word. `overflow-wrap: break-word` on the
+   body protects long tokens in prose, but on a 66px button it split ENQUIRY
+   into "ENQUI / RY". Buttons opt out. */
+.btn,
+.submit,
+.btn-enquiry,
+.btn-whatsapp,
+.btn-form-whatsapp {
+  white-space: nowrap;
+}
+
+/* Inside a two-up card the row is only ~140px wide, which is not enough for
+   two labels side by side. The CARDS stay two-up; their two actions stack so
+   each gets the full card width and stays legible. */
+@media (max-width: 560px) {
+  .card-actions {
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+  }
+
+  .card-actions .btn-enquiry,
+  .card-actions .btn-whatsapp {
+    width: 100%;
+    padding: 10px 6px;
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+}
+
+/* ==========================================================================
+   SMALL-SCREEN FIXES
+   ========================================================================== */
+
+/* The fixed social rail (45x155px) sat mid-screen on the right and covered
+   card copy on every detail page. On phones it collapses to a single WhatsApp
+   button in the corner — Instagram and email are both still in the footer, so
+   nothing is lost, and one small corner button obscures no content. */
+@media (max-width: 780px) {
+  .side-socials {
+    top: auto;
+    bottom: 16px;
+    right: 14px;
+    transform: none;
+    gap: 0;
+  }
+
+  .side-socials a[aria-label="Instagram"],
+  .side-socials a[aria-label="Email"] {
+    display: none;
+  }
+
+  .side-socials a[aria-label="WhatsApp"] {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+/* The banner images were mostly empty space around a thin logo strip, which
+   read as a gap in the page. Trimmed to their content, so the frame now
+   follows the logos instead of forcing a fixed 180px band. */
+.brands-banner-img {
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 780px) {
+  .brands-banner-sec {
+    margin-bottom: 40px;
+  }
+}
